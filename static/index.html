@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoiceOps Field App</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <strong>VoiceOps</strong>
+    <span class="muted">HI + EN</span>
+    <input id="userName" placeholder="Your name" aria-label="Your name">
+    <nav>
+      <button class="tab active" data-view="console">Field</button>
+      <button class="tab" data-view="audit">Audit</button>
+    </nav>
+  </header>
+
+  <main id="console" class="view">
+    <section id="messages" aria-live="polite"></section>
+
+    <section id="pending" class="card hidden">
+      <div class="label">Awaiting confirmation</div>
+      <p id="pendingSummary"></p>
+      <div class="row">
+        <button id="confirmBtn" class="primary">Confirm</button>
+        <button id="cancelBtn">Cancel</button>
+      </div>
+      <small class="muted">Or say “haan, confirm” / “cancel”.</small>
+    </section>
+
+    <footer>
+      <button id="micBtn" class="mic" aria-label="Hold to talk">🎤</button>
+      <form id="textForm">
+        <input id="textInput" placeholder="Or type your update…" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+    </footer>
+  </main>
+
+  <main id="audit" class="view hidden">
+    <section id="kpis" class="kpis"></section>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Tool</th><th>SOP</th></tr></thead>
+        <tbody id="auditRows"></tbody>
+      </table>
+    </div>
+    <pre id="auditDetail" class="card hidden"></pre>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

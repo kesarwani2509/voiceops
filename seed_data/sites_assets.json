@@ -1,0 +1,30 @@
+{
+  "_note": "Dates are relative to the day the app starts, so the demo never goes stale. Positive days = still valid, negative days = already expired.",
+  "sites": [
+    {"site_id": "SITE-402", "name": "Pune Pumping Station 402", "city": "Pune",
+     "aliases": ["402", "site 402", "pune pump station"], "amc_tier": "gold", "amc_days_left": 200},
+    {"site_id": "SITE-108", "name": "Nashik Solar Plant 108", "city": "Nashik",
+     "aliases": ["108", "site 108", "nashik solar"], "amc_tier": "silver", "amc_days_left": 90},
+    {"site_id": "ANDHERI-DEPOT", "name": "Andheri Depot", "city": "Mumbai",
+     "aliases": ["andheri", "andheri depot"], "amc_tier": "gold", "amc_days_left": 300},
+    {"site_id": "SITE-215", "name": "Lucknow Cold Storage 215", "city": "Lucknow",
+     "aliases": ["215", "site 215", "lucknow cold storage"], "amc_tier": "silver", "amc_days_left": -20}
+  ],
+  "assets": [
+    {"asset_id": "PUMP-402-A", "site_id": "SITE-402", "label": "Main Pump A", "asset_type": "pump",
+     "model": "KSB Etanorm 65-200", "serial_no": "SN-8821", "aliases": ["pump", "main pump", "pump a"],
+     "installed_days_ago": 900, "warranty_days_left": -100},
+    {"asset_id": "INV-14", "site_id": "ANDHERI-DEPOT", "label": "Inverter #14", "asset_type": "inverter",
+     "model": "SMA Sunny Tripower 25000TL", "serial_no": "SN-5514", "aliases": ["inverter 14", "inv 14"],
+     "installed_days_ago": 790, "warranty_days_left": -60},
+    {"asset_id": "INV-15", "site_id": "ANDHERI-DEPOT", "label": "Inverter #15", "asset_type": "inverter",
+     "model": "SMA Sunny Tripower 25000TL", "serial_no": "SN-5515", "aliases": ["inverter 15", "inv 15"],
+     "installed_days_ago": 300, "warranty_days_left": 400},
+    {"asset_id": "CB-108-03", "site_id": "SITE-108", "label": "Combiner Box 3", "asset_type": "combiner_box",
+     "model": "Havells SCB-16", "serial_no": "SN-1083", "aliases": ["combiner box 3", "box 3"],
+     "installed_days_ago": 740, "warranty_days_left": -10},
+    {"asset_id": "CHILLER-215-1", "site_id": "SITE-215", "label": "Chiller Unit 1", "asset_type": "chiller",
+     "model": "Carrier 30RB", "serial_no": "SN-2151", "aliases": ["chiller", "chiller 1"],
+     "installed_days_ago": 1500, "warranty_days_left": -400}
+  ]
+}

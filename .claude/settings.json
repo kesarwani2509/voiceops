@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "ask": ["Edit", "Write", "MultiEdit", "NotebookEdit"],
+    "deny": [
+      "Bash(rm:*)", "Bash(mv:*)", "Bash(cp:*)", "Bash(mkdir:*)", "Bash(touch:*)",
+      "Bash(chmod:*)", "Bash(tee:*)", "Bash(truncate:*)", "Bash(dd:*)",
+      "Bash(sed -i:*)", "Bash(perl -i:*)",
+      "Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(git reset:*)",
+      "Bash(git checkout:*)", "Bash(git rebase:*)", "Bash(git merge:*)", "Bash(git stash:*)",
+      "Bash(uv add:*)", "Bash(uv remove:*)", "Bash(uv lock:*)", "Bash(pip install:*)",
+      "Bash(ruff format:*)", "Bash(uv run ruff format .)", "Bash(uv run ruff check --fix:*)",
+      "Bash(gcloud:*)", "Bash(sudo:*)",
+      "Read(./.env)"
+    ]
+  }
+}
