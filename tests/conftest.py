@@ -10,7 +10,7 @@ from app.seed import seed
 @pytest.fixture(autouse=True)
 def fresh_db(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "db_path", str(tmp_path / "test.db"))
-    monkeypatch.setattr(settings, "gcp_project", "")  # never call real Gemini in tests
+    monkeypatch.setattr(settings, "gemini_api_key", "")  # never call real Gemini in tests
     monkeypatch.setattr(
         sop_store,
         "search",

@@ -17,8 +17,8 @@ COPY app ./app
 COPY seed_data ./seed_data
 COPY static ./static
 
-# Download the ChromaDB embedding model at build time so cold starts are fast.
+# Download the ChromaDB embedding model at build time so startup is fast.
 RUN python -c "from app.sop_store import warm_up; warm_up()"
 
-# Cloud Run sends traffic to $PORT (default 8080).
+# Most hosting platforms set $PORT; default is 8080.
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

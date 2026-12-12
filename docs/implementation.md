@@ -112,10 +112,14 @@ mistaken for a "yes". Lists live in `tools.CONFIRM_WORDS` / `CANCEL_WORDS`.
 4. Open the **Audit** tab → click rows to show transcript, payload, SOP chunk IDs.
 
 ## 7. Tests (`tests/`)
-Tests use a temporary SQLite file, a fake SOP search, and a fake agent — no GCP calls and no
+Tests use a temporary SQLite file, a fake SOP search, and a fake agent — no Gemini calls, no API key and no
 model download, so CI is fast and free. `uv run pytest -q`.
 
-## 8. Adding a new tool
+## 8. Gemini model
+Default `gemini-3.5-flash`. Only Gemini 3.5 or newer is allowed (`config.check_gemini_model`,
+minimum in `MIN_GEMINI_VERSION`). See `docs/ai-studio-setup.md`.
+
+## 9. Adding a new tool
 1. Write the function inside `make_agent_tools()` with type hints and a docstring (Gemini reads it).
 2. If it writes data, use `_propose()` so it goes through the confirmation gate, and add the
    execution branch to `execute_pending()`.

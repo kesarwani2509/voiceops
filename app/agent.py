@@ -1,11 +1,14 @@
 """Gemini agent: understands the user, calls tools, replies in short voice-friendly text.
 
-Gemini runs on Vertex AI in your GCP project (uses your GCP credits, no API key needed).
+Gemini is called through Google AI Studio with an API key (GEMINI_API_KEY).
 The SDK calls our Python tool functions automatically (automatic function calling).
 """
 
+import time
+from collections.abc import Callable
+
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from app import tools
 from app.config import settings
@@ -33,25 +36,51 @@ class AgentNotConfiguredError(RuntimeError):
     pass
 
 
+class QuotaExceededError(RuntimeError):
+    """Every allowed Gemini model has hit its request limit (HTTP 429)."""
+
+
+BLOCK_SECONDS = 3600  # after a 429, skip that model for an hour
+_blocked_until: dict[str, float] = {}
+
+
+def call_with_fallback[T](call: Callable[[str], T]) -> T:
+    """Run call(model) with the main model; on a 429 quota error, try the next model.
+
+    Free-tier quota is counted per model, so a second model has its own allowance.
+    """
+    for model in settings.model_chain():
+        if _blocked_until.get(model, 0) > time.time():
+            continue
+        try:
+            return call(model)
+        except errors.APIError as e:
+            if e.code != 429:
+                raise
+            _blocked_until[model] = time.time() + BLOCK_SECONDS
+    raise QuotaExceededError(
+        "Gemini request limit reached for all configured models. "
+        "Wait and try again, enable billing, or use an API key from another project."
+    )
+
+
 _client: genai.Client | None = None
 
 
 def get_client() -> genai.Client:
     global _client
-    if not settings.gcp_project:
-        raise AgentNotConfiguredError("Set GOOGLE_CLOUD_PROJECT to use Gemini.")
+    if not settings.gemini_api_key:
+        raise AgentNotConfiguredError("Set GEMINI_API_KEY to use Gemini.")
     if _client is None:
-        _client = genai.Client(
-            vertexai=True, project=settings.gcp_project, location=settings.gcp_location
-        )
+        _client = genai.Client(api_key=settings.gemini_api_key)
     return _client
 
 
 class Agent:
-    """Keeps one Gemini chat per session in memory (fine for a single Cloud Run instance)."""
+    """Keeps one Gemini chat per session in memory (fine for a single server instance)."""
 
     def __init__(self) -> None:
-        self._chats: dict[str, object] = {}
+        self._chats: dict[str, tuple[str, genai.chats.Chat]] = {}
         self._contexts: dict[str, tools.SessionContext] = {}
         self._notes: dict[str, list[str]] = {}
 
@@ -63,23 +92,28 @@ class Agent:
         ctx = self._contexts.setdefault(session_id, tools.SessionContext(session_id))
         ctx.user_name, ctx.transcript = user_name, text
 
-        chat = self._chats.get(session_id)
-        if chat is None:
-            chat = get_client().chats.create(
-                model=settings.gemini_model,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    tools=tools.make_agent_tools(ctx),
-                    temperature=0.2,
-                ),
-            )
-            self._chats[session_id] = chat
-
         notes = self._notes.pop(session_id, [])
         message = "".join(f"[System note: {n}]\n" for n in notes)
         message += f"[Speaker: {user_name}]\n{text}"
-        response = chat.send_message(message)
-        return (response.text or "").strip() or "Sorry, please say that again."
+
+        def attempt(model: str) -> str:
+            chat_model, chat = self._chats.get(session_id, (None, None))
+            if chat is None or chat_model != model:
+                # New chat (first turn, or switched model): carry the history over.
+                history = chat.get_history(curated=True) if chat else None
+                chat = get_client().chats.create(
+                    model=model,
+                    history=history,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        tools=tools.make_agent_tools(ctx),
+                        # Gemini 3.x: keep the default temperature.
+                    ),
+                )
+                self._chats[session_id] = (model, chat)
+            return (chat.send_message(message).text or "").strip()
+
+        return call_with_fallback(attempt) or "Sorry, please say that again."
 
 
 agent = Agent()

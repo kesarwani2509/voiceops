@@ -79,9 +79,12 @@ What they cannot do: push to `main`, merge, force-push, delete `main`, or deploy
 
 ---
 
-## Why the cloud stays safe either way
-- There are **no GCP keys** in GitHub. Deploys use Workload Identity Federation, and the
-  deploy job only runs from `main` in the `production` environment, which waits for you.
+## Why your API key stays safe either way
+- The Gemini API key is **never stored in GitHub** — not in code and not in Actions secrets.
+  CI tests use a fake agent, so they need no key.
+- Your co-worker uses **their own** AI Studio key in their own `.env`; do not share yours.
+- The image-publish job only runs from `main` in the `production` environment, which waits
+  for you.
 - `.env` is in `.gitignore`. Never commit it.
 
 ## Daily workflow for the co-worker

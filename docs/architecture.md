@@ -8,7 +8,7 @@ after the technician confirms**. Every step is written to an append-only audit l
 ## Components
 
 ```text
-Browser (static/)                      Cloud Run container (app/)
+Browser (static/)                      Server / Docker container (app/)
 ┌───────────────────────┐   HTTPS    ┌──────────────────────────────────────────────────┐
 │ Mic → WAV (16 kHz)    │──────────▶ │ main.py   FastAPI endpoints + confirmation gate  │
 │ Text input            │            │ voice.py  Gemini speech-to-text (Hinglish)       │
@@ -18,9 +18,9 @@ Browser (static/)                      Cloud Run container (app/)
 └───────────────────────┘            │ db.py     SQLite: sites, assets, visits,         │
                                      │           tickets, pending_actions, audit_log    │
                                      └──────────────┬───────────────────────────────────┘
-                                                    │ Vertex AI (service account, no keys)
+                                                    │ HTTPS + GEMINI_API_KEY (from .env)
                                                     ▼
-                                          Gemini on Vertex AI (GCP credits)
+                                          Gemini via Google AI Studio API
 ```
 
 | File | One job |
@@ -64,26 +64,27 @@ Browser (static/)                      Cloud Run container (app/)
 | No duplicate open ticket within 24 h (SOP-04) | `open_ticket_last_24h` |
 | Warranty claim only while under warranty (SOP-01) | `evaluate_policy` |
 | Audit log cannot be changed or deleted | SQLite triggers in `db.SCHEMA` |
-| Gemini via service account, no API keys in code | `agent.get_client` |
+| Gemini API key only from environment, never in code or Git | `config.py`, `agent.get_client` |
 
 **Why rules are code and SOPs are also in ChromaDB:** numbers like SLA hours must be exact, so
 they live in `tools.py`. ChromaDB retrieves the matching SOP sections so the audit log shows
 *which* rule text supported each decision (`sop_chunk_ids`), and so the SOP text can be shown
 to supervisors. If ChromaDB is unavailable, the rules still work.
 
-## Deployment on GCP
+## Running and shipping
 
-- **Cloud Run** runs the container (built by Cloud Build from the `Dockerfile`).
-- **Vertex AI** serves Gemini; the Cloud Run service account has `roles/aiplatform.user`.
-- **GitHub Actions** deploys with Workload Identity Federation — no JSON keys anywhere.
-- `--max-instances 1` because chat sessions are kept in memory and SQLite is a local file.
+- **Local:** `uv run --env-file .env uvicorn app.main:app --reload`.
+- **Gemini:** Google AI Studio API, authenticated with `GEMINI_API_KEY`. No cloud project needed.
+- **Image:** GitHub Actions builds the `Dockerfile` and publishes it to `ghcr.io` after your
+  approval. Run it on any Docker host with `-e GEMINI_API_KEY=...`.
+- **One instance only**, because chat sessions are kept in memory and SQLite is a local file.
 
 ## Known limits of the prototype and the upgrade path
 
 | Prototype | Production |
 |-----------|-----------|
-| SQLite in `/tmp` on Cloud Run (lost on restart/redeploy) | Cloud SQL for PostgreSQL |
-| Chat sessions in memory, 1 instance | Store history in Firestore/Redis, scale out |
-| No login, name typed in UI | Identity-Aware Proxy or Firebase Auth; role-scoped actions |
-| `--allow-unauthenticated` for demo judges | Remove it; put IAP in front |
-| ChromaDB in memory, rebuilt at start | Persistent Chroma or Vertex AI Vector Search |
+| SQLite in `/tmp` inside the container (lost on restart) | PostgreSQL, or mount a volume for the DB file |
+| Chat sessions in memory, 1 instance | Store history in Redis or the database, scale out |
+| No login, name typed in UI | Add login (e.g. OAuth); role-scoped actions |
+| Anyone with the URL can use it (and your Gemini quota) | Put it behind login before sharing widely |
+| ChromaDB in memory, rebuilt at start | Persistent ChromaDB |

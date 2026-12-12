@@ -30,8 +30,8 @@ each edit**.
 - Dependencies: `uv add`, `uv remove`, `uv lock`, `uv sync --upgrade`, `pip install`
 - Git writes: `git add`, `git commit`, `git push`, `git reset`, `git checkout -- <file>`,
   `git rebase`, `git merge`, `git stash`
-- Cloud: any `gcloud` command that creates, changes or deletes resources; `gh` writes
-- Anything with `sudo`, `curl | sh`, or that reads `.env` / prints secrets
+- Publishing: `docker push`, `gh` writes, or anything that changes GitHub settings
+- Anything with `sudo`, `curl | sh`, or that reads `.env` / prints `GEMINI_API_KEY`
 
 If a task seems to need one of these, Hermes **stops and asks** the human to run it.
 
@@ -47,7 +47,7 @@ For every change, Hermes replies with:
    @@ -10,3 +10,4 @@
    ```
 3. **How to verify** — the exact read-only commands to run afterwards (lint, tests).
-4. **Risks** — anything that could break (schema change, new dependency, GCP cost).
+4. **Risks** — anything that could break (schema change, new dependency, Gemini quota or cost).
 
 Keep each proposal small: one concern per diff. The human applies it, then Hermes may run the
 read-only checks in section 2.
@@ -57,7 +57,8 @@ read-only checks in section 2.
 - **Policy before action.** Write tools only create pending actions. Nothing may let the LLM
   confirm or save on its own. The confirmation gate lives in `app/main.py::handle_turn`.
 - **audit_log is append-only.** Never propose code that updates or deletes audit rows.
-- **No secrets in code.** Settings come from environment variables (`app/config.py`).
+- **No secrets in code.** Settings come from environment variables (`app/config.py`);
+  the Gemini API key lives only in `.env` (never committed).
 - **uv only.** Dependencies are in `pyproject.toml` + `uv.lock`. No `requirements.txt`,
   no manual `python -m venv`.
 - **Simple, readable code.** Prefer plain functions and clear names over clever abstractions.

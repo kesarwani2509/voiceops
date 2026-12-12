@@ -10,9 +10,10 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from google.genai import errors
 
 from app import tools, voice
-from app.agent import AgentNotConfiguredError, agent
+from app.agent import AgentNotConfiguredError, QuotaExceededError, agent
 from app.config import settings
 from app.db import get_conn, rows
 from app.schemas import ChatRequest, ChatResponse, PendingAction, SessionRequest
@@ -58,7 +59,11 @@ def handle_turn(session_id: str, text: str, user_name: str) -> ChatResponse:
         try:
             reply = agent.reply(session_id, text, user_name)
         except AgentNotConfiguredError:
-            reply = "Gemini is not configured. Set GOOGLE_CLOUD_PROJECT in your .env file."
+            reply = "Gemini is not configured. Set GEMINI_API_KEY in your .env file."
+        except QuotaExceededError as e:
+            reply = str(e)
+        except errors.APIError as e:
+            reply = f"Gemini returned an error ({e.code}). Please try again in a moment."
     return ChatResponse(
         transcript=text, reply=reply, pending_action=_pending_model(session_id), executed=executed
     )
@@ -89,6 +94,10 @@ def voice_turn(
         text = voice.transcribe(audio.file.read(), audio.content_type or "audio/wav")
     except AgentNotConfiguredError as e:
         raise HTTPException(503, str(e)) from e
+    except QuotaExceededError as e:
+        raise HTTPException(429, str(e)) from e
+    except errors.APIError as e:
+        raise HTTPException(502, f"Gemini returned an error ({e.code}).") from e
     except ValueError as e:
         raise HTTPException(413, str(e)) from e
     if not text:
